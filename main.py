@@ -8,9 +8,8 @@ import logging
 # Настройка логирования
 logging.basicConfig(level=logging.INFO)
 
-# Токен из переменных окружения (его добавите позже в панели Pella)
-BOT_TOKEN = os.environ.get('BOT_TOKEN', '')  # Пустая строка по умолчанию
-
+# Токен из переменных окружения
+BOT_TOKEN = os.environ.get('BOT_TOKEN')
 if not BOT_TOKEN:
     raise ValueError("BOT_TOKEN не найден в переменных окружения!")
 
@@ -22,12 +21,28 @@ translator = Translator()
 async def start_command(message: types.Message):
     await message.answer(
         "👋 Привет! Я бот-переводчик.\n"
-        "Отправь мне текст, и я переведу его с русского на английский или наоборот."
+        "Отправь мне любой текст, и я переведу его:\n"
+        "• Русский → Английский\n"
+        "• English → Russian\n"
+        "• Другие языки → Русский\n\n"
+        "Просто напиши сообщение!"
+    )
+
+@dp.message(Command("help"))
+async def help_command(message: types.Message):
+    await message.answer(
+        "📋 Помощь:\n\n"
+        "Просто отправь мне любой текст!\n"
+        "Я сам определю язык и переведу."
     )
 
 @dp.message()
 async def translate_message(message: types.Message):
     try:
+        # Игнорируем команды
+        if message.text.startswith('/'):
+            return
+            
         # Определяем язык исходного текста
         detected = translator.detect(message.text)
         
@@ -42,8 +57,7 @@ async def translate_message(message: types.Message):
         else:
             # Если язык другой, переводим на русский
             result = translator.translate(message.text, dest='ru')
-            lang_name = translator.translate(detected.lang, dest='ru').text
-            await message.answer(f"🇷🇺 *Перевод с {lang_name}:*\n{result.text}", parse_mode='Markdown')
+            await message.answer(f"🇷🇺 *Перевод:*\n{result.text}", parse_mode='Markdown')
             
     except Exception as e:
         await message.answer(f"❌ Ошибка: {str(e)}")
